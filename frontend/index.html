@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopEasy - Home</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="logo">ShopEasy</a>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="cart.html">Cart</a></li>
+      <li><a href="login.html" id="loginLink">Login</a></li>
+      <li><a href="#" id="logoutLink" style="display:none" onclick="logout()">Logout</a></li>
+    </ul>
+  </nav>
+
+  <div class="hero">
+    <h1>Welcome to ShopEasy</h1>
+    <p>Find the best products at the best prices</p>
+  </div>
+
+  <div class="products-section">
+    <h2>All Products</h2>
+    <div class="products-grid" id="productsGrid">
+      <p>Loading products...</p>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2024 ShopEasy. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // Check if user is logged in
+    const token = localStorage.getItem('token');
+    if (token) {
+      document.getElementById('loginLink').style.display = 'none';
+      document.getElementById('logoutLink').style.display = 'block';
+    }
+
+    // Logout function
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'login.html';
+    }
+
+    // Fetch and display products
+    async function loadProducts() {
+      try {
+        const response = await fetch('http://localhost:5000/api/products');
+        const products = await response.json();
+
+        const grid = document.getElementById('productsGrid');
+        grid.innerHTML = '';
+
+        products.forEach(product => {
+          grid.innerHTML += `
+            <div class="product-card">
+              <img src="${product.image_url}" alt="${product.name}">
+              <h3>${product.name}</h3>
+              <p>${product.description}</p>
+              <div class="price">₹${product.price}</div>
+              <button onclick="addToCart(${product.id})">Add to Cart</button>
+            </div>
+          `;
+        });
+      } catch (err) {
+        document.getElementById('productsGrid').innerHTML = '<p>Error loading products</p>';
+      }
+    }
+
+    // Add to cart
+    async function addToCart(productId) {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        alert('Please login first!');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      try {
+        const response = await fetch('http://localhost:5000/api/cart', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ product_id: productId, quantity: 1 })
+        });
+
+        const data = await response.json();
+        alert(data.message);
+      } catch (err) {
+        alert('Error adding to cart');
+      }
+    }
+
+    loadProducts();
+  </script>
+
+</body>
+</html>

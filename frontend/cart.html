@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopEasy - Cart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="logo">ShopEasy</a>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="cart.html">Cart</a></li>
+      <li><a href="login.html" id="loginLink">Login</a></li>
+      <li><a href="#" id="logoutLink" style="display:none" onclick="logout()">Logout</a></li>
+    </ul>
+  </nav>
+
+  <div class="cart-section">
+    <h2>My Cart</h2>
+    <div id="cartItems">Loading...</div>
+    <div id="cartTotal" style="display:none" class="cart-total">
+      Total: <span id="totalAmount">₹0</span>
+      <br><br>
+      <button class="checkout-btn" onclick="placeOrder()">Place Order</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2024 ShopEasy. All rights reserved.</p>
+  </footer>
+
+  <script>
+    const token = localStorage.getItem('token');
+
+    // Check login status for navbar
+    if (token) {
+      document.getElementById('loginLink').style.display = 'none';
+      document.getElementById('logoutLink').style.display = 'block';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'login.html';
+    }
+
+    // Load cart items
+    async function loadCart() {
+      if (!token) {
+        document.getElementById('cartItems').innerHTML = `
+          <p>Please <a href="login.html">login</a> to view your cart.</p>
+        `;
+        return;
+      }
+
+      try {
+        const response = await fetch('http://localhost:5000/api/cart', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const items = await response.json();
+        const cartDiv = document.getElementById('cartItems');
+
+        if (items.length === 0) {
+          cartDiv.innerHTML = '<p>Your cart is empty. <a href="index.html">Shop now</a></p>';
+          return;
+        }
+
+        let total = 0;
+        cartDiv.innerHTML = '';
+
+        items.forEach(item => {
+          total += item.total;
+          cartDiv.innerHTML += `
+            <div class="cart-item">
+              <div>
+                <h3>${item.name}</h3>
+                <p>Price: ₹${item.price} × ${item.quantity}</p>
+              </div>
+              <div class="item-total">₹${item.total}</div>
+              <button onclick="removeItem(${item.id})">Remove</button>
+            </div>
+          `;
+        });
+
+        document.getElementById('cartTotal').style.display = 'block';
+        document.getElementById('totalAmount').textContent = '₹' + total;
+
+      } catch (err) {
+        document.getElementById('cartItems').innerHTML = '<p>Error loading cart.</p>';
+      }
+    }
+
+    // Remove item from cart
+    async function removeItem(cartId) {
+      try {
+        const response = await fetch(`http://localhost:5000/api/cart/${cartId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const data = await response.json();
+        alert(data.message);
+        loadCart(); // Reload cart after removing
+      } catch (err) {
+        alert('Error removing item');
+      }
+    }
+
+    // Place order
+    async function placeOrder() {
+      try {
+        const response = await fetch('http://localhost:5000/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          alert(`Order placed successfully! Order ID: ${data.order_id} | Total: ₹${data.total_amount}`);
+          window.location.href = 'index.html';
+        } else {
+          alert(data.message);
+        }
+      } catch (err) {
+        alert('Error placing order');
+      }
+    }
+
+    loadCart();
+  </script>
+
+</body>
+</html>
